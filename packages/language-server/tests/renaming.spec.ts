@@ -1227,6 +1227,38 @@ test('Scoped Classes', async () => {
 	);
 });
 
+test('Scoped classes on several lines', async () => {
+	const content = `<template>
+	<div
+		class="foo|
+			bar
+			foo
+		"
+		:class="\`foo
+			bar\`"
+	></div>
+</template>
+
+<style scoped>
+.foo { }
+.bar { }
+</style>`;
+
+	for (const eol of ['\n', '\r\n']) {
+		const result = await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content.replaceAll('\n', eol),
+		);
+		assert.deepStrictEqual(toRanges(result.locs), [
+			{
+				file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+				ranges: ['3:10-3:13', '5:4-5:7', '7:12-7:15', '13:2-13:5'],
+			},
+		]);
+	}
+});
+
 test('Template Ref', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(

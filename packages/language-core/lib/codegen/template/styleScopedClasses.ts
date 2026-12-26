@@ -11,6 +11,7 @@ import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 
 const classNameEscapeRE = /([\\'])/;
+const classSeparatorRE = /[ \t\r\n\f]/;
 
 export function* generateStyleScopedClassReferences(
 	{ template, typescript: ts, scriptLang }: TemplateCodegenOptions,
@@ -60,8 +61,10 @@ export function* generateStyleScopedClassReferences(
 			}
 
 			for (const literal of literals) {
-				const start = literal.end - literal.text.length - 1 + startOffset;
-				for (const [className, offset] of forEachClassName(literal.text)) {
+				// not `literal.text`, which has CRLF normalized in a template literal
+				const text = getNodeText(ts, literal, ast).slice(1, -1);
+				const start = literal.end - text.length - 1 + startOffset;
+				for (const [className, offset] of forEachClassName(text)) {
 					yield* generateStyleScopedClassReference(ctx, template, scriptLang, className, start + offset);
 				}
 			}
@@ -121,7 +124,7 @@ export function* generateStyleScopedClassReferences(
 
 function* forEachClassName(content: string) {
 	let offset = 0;
-	for (const className of content.split(' ')) {
+	for (const className of content.split(classSeparatorRE)) {
 		yield [className, offset] as const;
 		offset += className.length + 1;
 	}
